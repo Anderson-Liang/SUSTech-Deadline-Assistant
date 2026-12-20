@@ -2,9 +2,14 @@
 
 [![Offline tests](https://github.com/Anderson-Liang/SUSTech-Deadline-Assistant/actions/workflows/ci.yml/badge.svg)](https://github.com/Anderson-Liang/SUSTech-Deadline-Assistant/actions/workflows/ci.yml) · [MIT License](LICENSE)
 
+> [!IMPORTANT]
+> **首次部署请点这里 → [完整部署流程（docs/deployment.md）](docs/deployment.md)**
+>
+> 在仓库文件列表中打开 **docs → deployment.md**，即可查看 GitHub、Blackboard、QQ 邮箱、手机日历和 Cloudflare 的逐步操作说明。
+
 把南科大 Blackboard 的作业截止时间同步到 QQ 日历，在支持 CalDAV 的手机日历里查看。GitHub Actions 负责拉取、比对和回读，电脑关机后也可以继续运行。项目由社区独立维护，与学校官方系统无隶属关系。
 
-**[从模板创建自己的私有仓库](https://github.com/Anderson-Liang/SUSTech-Deadline-Assistant/generate)** · **[GitHub 与 Cloudflare 完整部署指南](docs/deployment.md)** · [常见问题](docs/deployment.md#faq)
+**[从模板创建自己的私有仓库](https://github.com/Anderson-Liang/SUSTech-Deadline-Assistant/generate)** · [常见问题](docs/deployment.md#faq)
 
 > 请选择 **Private**。个人 ICS 订阅、日历授权码和学期表只放在自己的私有环境中。公开 Fork 无法运行个人同步。不要向公开仓库提交真实课表、日历文件、运行日志或同步状态。
 
