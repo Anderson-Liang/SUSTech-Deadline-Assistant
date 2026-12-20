@@ -1,0 +1,10 @@
+From: teacher@example.invalid
+To: student@example.invalid
+Date: Sat, 10 Apr 2027 09:00:00 +0800
+Message-ID: <sample-exam@example.invalid>
+Subject: CS304 Midterm exam
+MIME-Version: 1.0
+Content-Type: text/plain; charset=utf-8
+Content-Transfer-Encoding: 8bit
+
+考试时间：2027 年 4 月 16 日 14:00-16:00 地点：教学楼 101

@@ -1,0 +1,27 @@
+__pycache__/
+*.pyc
+.env
+.env.*
+.venv/
+.wrangler/
+.dev.vars
+.dev.vars.*
+
+config/semester.local.toml
+/config/qq.local.toml
+/config/blackboard-course-map.local.json
+/config/blackboard-course-map.local.lock
+/config/blackboard-course-map.publish.local
+/config/blackboard-sync-state.local.json
+/config/blackboard-sync-state.local.json.lock
+/config/.blackboard-sync-*
+/config/blackboard-git.local
+/config/blackboard-native-host.local.json
+/config/.blackboard-map-*
+
+# Keep personal exports out of commits. Only synthetic fixtures belong here.
+*.ics
+*.eml
+!examples/blackboard.ics
+!examples/exam.eml
+/cloudflare/wrangler.local.toml

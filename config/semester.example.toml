@@ -1,0 +1,12 @@
+# 示例，不代表实际选课。新学期复制为私人配置后再编辑。
+[semester]
+id = "2027-spring"
+starts_on = 2027-02-01
+ends_on = 2027-07-31
+timezone = "Asia/Shanghai"
+
+[[courses]]
+code = "CS304"
+name = "软件工程"
+aliases = ["Software Engineering"]
+allowed_sender_addresses = ["teacher@example.invalid"]

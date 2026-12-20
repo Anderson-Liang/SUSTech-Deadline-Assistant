@@ -1,0 +1,25 @@
+{
+  "manifest_version": 3,
+  "name": "SUSTech Deadline Assistant",
+  "version": "1.0.0",
+  "description": "从已登录的南科大 Blackboard 日历补全作业科目。",
+  "permissions": ["nativeMessaging"],
+  "background": {
+    "service_worker": "background.js"
+  },
+  "action": {
+    "default_title": "作业科目同步"
+  },
+  "content_scripts": [
+    {
+      "matches": [
+        "https://bb.sustech.edu.cn/webapps/calendar/viewPersonal*",
+        "https://bb.sustech.edu.cn/webapps/calendar/viewCourse*",
+        "https://bb.sustech.edu.cn/webapps/calendar/viewMyBb*"
+      ],
+      "js": ["calendar.js", "content.js"],
+      "run_at": "document_idle",
+      "all_frames": true
+    }
+  ]
+}

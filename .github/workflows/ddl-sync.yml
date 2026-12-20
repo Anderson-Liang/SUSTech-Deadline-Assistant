@@ -1,0 +1,134 @@
+name: DDL Assistant
+run-name: ${{ inputs.cloudflare && inputs.apply && 'DDL Cloudflare apply' || inputs.cloudflare && 'DDL Cloudflare preview' || github.event_name == 'schedule' && 'DDL scheduled' || 'DDL manual' }}
+on:
+  workflow_dispatch:
+    inputs:
+      cloudflare:
+        description: "Reserved for Cloudflare Cron"
+        type: boolean
+        default: false
+      apply:
+        description: "Sync verified Blackboard assignments in QQ; leave off for read-only"
+        type: boolean
+        default: false
+      existing_only:
+        description: "Do not create new Blackboard appointments in QQ"
+        type: boolean
+        default: false
+      initialize_sync_state:
+        description: "Record the existing QQ appointments without writing to QQ; leave apply off"
+        type: boolean
+        default: false
+  schedule:
+    - cron: '17 * * * *'
+permissions:
+  contents: read
+concurrency:
+  group: sustech-ddl-calendar
+  cancel-in-progress: false
+jobs:
+  sync:
+    if: >-
+      github.event.repository.private &&
+      github.ref == 'refs/heads/main' &&
+      ((github.event_name == 'schedule' && vars.DDL_ENABLE_SCHEDULE == '1') ||
+       (github.event_name == 'workflow_dispatch' &&
+        (!inputs.cloudflare ||
+         (github.ref == 'refs/heads/main' && !inputs.existing_only && !inputs.initialize_sync_state &&
+          (!inputs.apply || (vars.DDL_ENABLE_SCHEDULE == '1' && vars.DDL_CLOUDFLARE == '1'))))))
+    permissions:
+      actions: read
+      contents: write
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Check whether GitHub fallback is needed
+        id: fallback
+        if: github.event_name == 'schedule' && vars.DDL_CLOUDFLARE == '1'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: python3 scripts/check-ddl-sync.py --fallback
+      - if: steps.fallback.outputs.skip != 'true'
+        run: python3 -m unittest discover -v
+      - name: Apply only after acceptance
+        if: steps.fallback.outputs.skip != 'true'
+        shell: bash
+        env:
+          DDL_SEMESTER_TOML: ${{ secrets.DDL_SEMESTER_TOML }}
+          BLACKBOARD_ICS_URL: ${{ secrets.BLACKBOARD_ICS_URL }}
+          DDL_IMAP_HOST: ${{ vars.DDL_IMAP_HOST }}
+          DDL_IMAP_FOLDER: ${{ vars.DDL_IMAP_FOLDER }}
+          DDL_IMAP_USERNAME: ${{ secrets.DDL_IMAP_USERNAME }}
+          DDL_IMAP_SECRET: ${{ secrets.DDL_IMAP_SECRET }}
+          DDL_BLACKBOARD_VERIFIED: ${{ vars.DDL_BLACKBOARD_VERIFIED }}
+          DDL_DEDICATED_CALENDAR_CONFIRMED: ${{ vars.DDL_DEDICATED_CALENDAR_CONFIRMED }}
+          CALDAV_COLLECTION_URL: ${{ secrets.CALDAV_COLLECTION_URL }}
+          CALDAV_USERNAME: ${{ secrets.CALDAV_USERNAME }}
+          CALDAV_APP_PASSWORD: ${{ secrets.CALDAV_APP_PASSWORD }}
+          DDL_ENABLE_RESCHEDULES: ${{ vars.DDL_ENABLE_RESCHEDULES }}
+          GH_TOKEN: ${{ github.token }}
+          DDL_SYNC_STATE_TOKEN: ${{ github.token }}
+          RUN_APPLY: ${{ github.event_name == 'schedule' || inputs.apply }}
+          DDL_EXISTING_ONLY: ${{ github.event_name == 'workflow_dispatch' && inputs.existing_only }}
+          DDL_INITIALIZE_SYNC_STATE: ${{ github.event_name == 'workflow_dispatch' && inputs.initialize_sync_state }}
+        run: |
+          set -eu
+          missing=()
+          for key in DDL_SEMESTER_TOML CALDAV_COLLECTION_URL CALDAV_USERNAME CALDAV_APP_PASSWORD; do
+            if [[ -z "${!key}" ]]; then missing+=("$key"); fi
+          done
+          if [[ -n "$DDL_IMAP_HOST$DDL_IMAP_FOLDER$DDL_IMAP_USERNAME$DDL_IMAP_SECRET" ]]; then
+            for key in DDL_IMAP_HOST DDL_IMAP_FOLDER DDL_IMAP_USERNAME DDL_IMAP_SECRET; do
+              if [[ -z "${!key}" ]]; then missing+=("$key"); fi
+            done
+          elif [[ -z "$BLACKBOARD_ICS_URL" ]]; then
+            missing+=(BLACKBOARD_ICS_URL)
+          fi
+          if (( ${#missing[@]} )); then
+            echo "::error::Missing settings: ${missing[*]}. See docs/deployment.md"
+            exit 2
+          fi
+          if [[ "$DDL_DEDICATED_CALENDAR_CONFIRMED" != 1 ]]; then
+            echo "::error::Verify the dedicated QQ calendar before enabling DDL_DEDICATED_CALENDAR_CONFIRMED."
+            exit 2
+          fi
+          if [[ -n "$BLACKBOARD_ICS_URL" && "$RUN_APPLY" == true && "$DDL_BLACKBOARD_VERIFIED" != 1 ]]; then
+            echo "::error::Check Blackboard deadlines locally before enabling DDL_BLACKBOARD_VERIFIED."
+            exit 2
+          fi
+          if [[ "$DDL_INITIALIZE_SYNC_STATE" == true && "$RUN_APPLY" == true ]]; then
+            printf '%s\n' '::error::Initialize sync state with apply turned off.'
+            exit 2
+          fi
+          umask 077
+          cfg=$(mktemp)
+          map=$(mktemp)
+          trap 'rm -f -- "$cfg" "$map"' EXIT
+          printf '%s' "$DDL_SEMESTER_TOML" > "$cfg"
+          unset DDL_SEMESTER_TOML
+          args=(--config "$cfg" --check-calendar --github-blackboard-sync-state)
+          if [[ -n "$BLACKBOARD_ICS_URL" ]]; then
+            if gh api --method GET -H 'Accept: application/vnd.github.raw+json' \
+                "repos/$GITHUB_REPOSITORY/contents/blackboard-course-map.json?ref=blackboard-course-map" \
+                > "$map" 2>/dev/null; then
+              args+=(--blackboard-course-map "$map")
+            else
+              printf '%s\n' '::notice::Blackboard course map unavailable. Continuing with ICS.'
+            fi
+          fi
+          unset GH_TOKEN
+          if [[ "$DDL_ENABLE_RESCHEDULES" == 1 ]]; then
+            args+=(--sync-blackboard-reschedules)
+          fi
+          if [[ "$DDL_EXISTING_ONLY" == true ]]; then
+            args+=(--existing-blackboard-only)
+            printf '%s\n' 'Only existing Blackboard appointments are eligible.'
+          fi
+          if [[ "$DDL_INITIALIZE_SYNC_STATE" == true ]]; then
+            args+=(--initialize-blackboard-sync-state)
+          fi
+          if [[ "$RUN_APPLY" == true ]]; then args+=(--apply); fi
+          python3 -m ddl_assistant "${args[@]}"

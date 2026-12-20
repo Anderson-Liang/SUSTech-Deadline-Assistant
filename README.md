@@ -1,0 +1,50 @@
+# SUSTech Deadline Assistant
+
+[![Offline tests](https://github.com/Anderson-Liang/SUSTech-Deadline-Assistant/actions/workflows/ci.yml/badge.svg)](https://github.com/Anderson-Liang/SUSTech-Deadline-Assistant/actions/workflows/ci.yml) · [MIT License](LICENSE)
+
+把南科大 Blackboard 的作业截止时间同步到 QQ 日历，在支持 CalDAV 的手机日历里查看。GitHub Actions 负责拉取、比对和回读，电脑关机后也可以继续运行。项目由社区独立维护，与学校官方系统无隶属关系。
+
+**[从模板创建自己的私有仓库](https://github.com/Anderson-Liang/SUSTech-Deadline-Assistant/generate)** · **[GitHub 与 Cloudflare 完整部署指南](docs/deployment.md)** · [常见问题](docs/deployment.md#faq)
+
+> 请选择 **Private**。个人 ICS 订阅、日历授权码和学期表只放在自己的私有环境中。公开 Fork 无法运行个人同步。不要向公开仓库提交真实课表、日历文件、运行日志或同步状态。
+
+## 工作方式
+
+```text
+Blackboard 个人 ICS ───┐
+                       ├── 私有 GitHub Actions ──→ QQ 日历 ──→ 手机 CalDAV
+课程通知 IMAP（可选）──┘           ↑
+                           GitHub 定时运行
+                         或 Cloudflare Cron
+```
+
+- **作业与改期**　按 Gradebook 作业标识核对日程。启用改期后，已过原截止的作业延期到今天或以后也可更新。冲突时保留原日程供复核，不自动删除日程。
+- **课程名补全**　可选用 [Windows Edge 扩展](docs/blackboard-edge.md) 在打开已登录的日程表时采集课程映射。没有映射时可先使用作业原名。
+- **考试通知**　可选接入受控 IMAP 文件夹，解析符合规则的课程邮件。请人工核对原通知，重要截止时间以学校发布为准。
+- **调度与监控**　GitHub 可独立运行。可选 [Cloudflare 主调度](docs/deployment.md#worker)，保留 GitHub 备用排程。监控检查同步摘要，手机显示仍需自行确认。
+
+## 先用两条模拟数据试一试
+
+安装 Python 3.11 或更高版本，在项目根目录运行，无需账号和第三方 Python 包。
+
+```powershell
+python -m ddl_assistant --demo
+```
+
+预期看到 `"mode": "dry-run"`、`"create": 2` 和 `"errors": 0`。两条候选分别为模拟作业和考试，不会写入真实日历。
+
+## 部署顺序
+
+1. [创建私有仓库](docs/deployment.md#repo)，准备学期表、Blackboard 订阅和专用 QQ 日历。
+2. [填写 Secrets 和 Variables](docs/deployment.md#settings)，先保持自动写入关闭。
+3. [初始化、预演、手动正式同步](docs/deployment.md#first)，确认 QQ 与手机显示后再开启定时任务。
+4. 如需第二种调度方式，再[接入 Cloudflare](docs/deployment.md#worker)。换学期、暂停和回退见[日常运维](docs/deployment.md#ops)。
+
+## 开发与验证
+
+```powershell
+python -m unittest discover
+node --test cloudflare/worker.test.mjs edge-extension/test/collector.test.cjs
+```
+
+Node 测试建议使用 Node.js 24。测试使用合成样本和模拟服务。提交问题时请只附去除个人信息的复现步骤、错误类别和计数。

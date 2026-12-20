@@ -1,0 +1,23 @@
+name: Offline tests
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Run Python tests and demo
+        run: |
+          python3 -m unittest discover
+          python3 -m ddl_assistant --demo
+      - name: Test Worker and Edge extension
+        run: node --test cloudflare/worker.test.mjs edge-extension/test/collector.test.cjs

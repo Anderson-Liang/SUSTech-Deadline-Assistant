@@ -1,0 +1,33 @@
+name: DDL CalDAV synthetic probe
+on:
+  workflow_dispatch:
+    inputs:
+      phase:
+        description: "Run create first, then reschedule"
+        type: choice
+        options: [create, reschedule]
+        required: true
+  schedule:
+    - cron: '17 * * * *'
+permissions:
+  contents: read
+concurrency:
+  group: ddl-caldav-probe
+  cancel-in-progress: false
+jobs:
+  probe:
+    if: github.event.repository.private && github.ref == 'refs/heads/main' && (github.event_name == 'workflow_dispatch' || vars.DDL_SCHEDULED_PHASE == 'reschedule')
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - run: python3 -m unittest -v
+      - name: Apply to dedicated test calendar
+        env:
+          PHASE: ${{ inputs.phase || vars.DDL_SCHEDULED_PHASE }}
+          CALDAV_COLLECTION_URL: ${{ secrets.CALDAV_COLLECTION_URL }}
+          CALDAV_USERNAME: ${{ secrets.CALDAV_USERNAME }}
+          CALDAV_APP_PASSWORD: ${{ secrets.CALDAV_APP_PASSWORD }}
+        run: python3 sync_demo.py "$PHASE" --apply
