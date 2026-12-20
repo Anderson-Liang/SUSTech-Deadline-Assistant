@@ -35,6 +35,8 @@ python -m ddl_assistant --demo
 
 ## 部署顺序
 
+**按页面查找**　[QQ 邮箱授权码](docs/deployment.md#qq) · [华为日历](docs/deployment.md#huawei) · [iPhone 日历](docs/deployment.md#iphone) · [其他 Android](docs/deployment.md#android) · [GitHub 设置](docs/deployment.md#settings) · [Cloudflare 网页配置](docs/deployment.md#dashboard)
+
 1. [创建私有仓库](docs/deployment.md#repo)，准备学期表、Blackboard 订阅和专用 QQ 日历。
 2. [填写 Secrets 和 Variables](docs/deployment.md#settings)，先保持自动写入关闭。
 3. [初始化、预演、手动正式同步](docs/deployment.md#first)，确认 QQ 与手机显示后再开启定时任务。
