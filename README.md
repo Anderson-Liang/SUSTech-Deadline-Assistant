@@ -7,7 +7,14 @@
 >
 > 在仓库文件列表中打开 **docs → deployment.md**，即可查看 GitHub、Blackboard、QQ 邮箱、手机日历和 Cloudflare 的逐步操作说明。
 
-把南科大 Blackboard 的作业截止时间同步到 QQ 日历，在支持 CalDAV 的手机日历里查看。GitHub Actions 负责拉取、比对和回读，电脑关机后也可以继续运行。项目由社区独立维护，与学校官方系统无隶属关系。
+**电脑关机后，新作业也能自动同步到手机日历。** 首次配置后，GitHub Actions 会定时读取南科大 Blackboard 的作业截止时间，写入 QQ 日历并回读核对。
+
+- **无需自备服务器**　定时任务在你的私有 GitHub 仓库中运行，平时可以关闭浏览器，也不用在电脑上运行桌面客户端。
+- **直接用手机自带的日历**　通过 CalDAV 接入 QQ 日历后，就能在支持该协议的系统日历里查看作业，无需另装专用 App。
+- **无需向助手提供校园密码**　基础同步只需用 Blackboard 个人 ICS 订阅链接读取作业，不依赖浏览器登录状态。
+- **延期后更新原日程**　启用改期同步后，助手按作业 ID 匹配已有日程。老师修改截止时间时，助手会更新原日程，遇到冲突则保留原记录供核对。
+
+项目由社区独立维护，与学校官方系统无隶属关系。
 
 **[从模板创建自己的私有仓库](https://github.com/Anderson-Liang/SUSTech-Deadline-Assistant/generate)** · [常见问题](docs/deployment.md#faq)
 
